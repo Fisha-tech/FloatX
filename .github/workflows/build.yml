@@ -1,0 +1,53 @@
+name: Build FloatX APK
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract FloatX source
+        run: |
+          unzip -q FloatX-source.zip
+          cd FloatX
+          test -f gradlew
+          test -f settings.gradle.kts
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit test
+        working-directory: FloatX
+        run: bash ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        working-directory: FloatX
+        run: bash ./gradlew assembleDebug --stacktrace
+
+      - name: Verify APK
+        run: |
+          test -s FloatX/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh FloatX/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatX-debug-apk
+          path: FloatX/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
